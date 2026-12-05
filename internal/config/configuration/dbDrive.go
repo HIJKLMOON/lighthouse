@@ -1,4 +1,4 @@
-package database
+package configuration
 
 import (
 	"context"
@@ -9,14 +9,7 @@ import (
 	_ "github.com/go-sql-driver/mysql"
 )
 
-const (
-	dbUser     = "mysql"
-	dbPassword = "database"
-	dbAddr     = "127.0.0.1:3306"
-	dbName     = "lighthouse"
-)
-
-// dsn 拼出驱动需要的「数据源名称」。
+// dsn 拼出驱动需要的「数据源名称」
 //
 //	用户名:密码@tcp(主机:端口)/库名?参数
 func dsn() string {
@@ -31,7 +24,7 @@ func dsn() string {
 // sql.Open 只构造连接池对象，不会真的建立连接；
 // 真正的「TCP 握手 → 鉴权 → 选择 database」发生在 Ping 或第一次查询时，
 // 所以必须 Ping，否则错误的密码 / 不存在的库要等到第一条 SQL 才暴露。
-func Connect(ctx context.Context) (*sql.DB, error) {
+func connect(ctx context.Context) (*sql.DB, error) {
 	db, err := sql.Open("mysql", dsn())
 	if err != nil {
 		return nil, fmt.Errorf("初始化 mysql 连接池: %w", err)
@@ -49,4 +42,16 @@ func Connect(ctx context.Context) (*sql.DB, error) {
 	}
 
 	return db, nil
+}
+
+func UseConnect() {
+	var ctx context.Context = context.Background()
+
+	var databaseCtx, cancel = context.WithCancel(ctx)
+	defer cancel()
+
+	var db, _ = connect(databaseCtx)
+	fmt.Println("数据库已连接", db)
+	db.Close()
+	fmt.Println("数据库已关闭", db)
 }
